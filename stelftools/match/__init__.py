@@ -52,6 +52,11 @@ TOP_LIBC_FUNC_LIST = set(['puts', 'fcntl', 'fcntl64', 'close', 'fork', 'vfork', 
 
 GLIBC_BOT_LIBC_FUNC_LIST = ['free_mem']
 MAX_PATTERN_LENGTH = 15000
+# The generator truncates a rule's ``aliases`` / ``objfiles`` meta lists at
+# these lengths (:func:`stelftools.generate.opcodes.create_rule`); a list
+# this long puts no bound on how many functions the rule stands for.
+MAX_ALIASES = 70  # TODO: C++ function names may cause too long string errors
+MAX_OBJFILES = 5
 
 
 # Sub-module re-exports. The yara helpers are pulled first because the

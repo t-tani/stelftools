@@ -26,7 +26,7 @@ import yara_x
 from .heuristics.consecutive import multiple_consecutive_candidate_filt
 from .heuristics.depend import id_func_name_for_depend
 from .heuristics.linkorder import id_func_name_for_linkorder
-from .heuristics.unique_site import drop_multi_site_groups
+from .heuristics.unique_site import drop_multi_site_groups, drop_overfull_groups
 from .state import (
     compute_target_state,
     del_alias,
@@ -38,6 +38,7 @@ from .yara import (
     format_match_res,
     merge_functions,
     merge_nomatch_functions,
+    rule_sites,
 )
 
 
@@ -133,6 +134,9 @@ def run_one_with_state(target_state, cfg_info, cfg_path=None):
         else:
             functions = merge_functions(functions, _functions)
     functions = del_mismatch(functions)
+    functions = drop_overfull_groups(
+        functions,
+        rule_sites(all_matches, symtab_info, {callee for _, _, callee in call_map}))
 
     alias_list = get_alias_list(alias_list_path) if alias_flag else []
     functions = del_alias(functions, alias_list)

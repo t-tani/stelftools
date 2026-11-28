@@ -43,6 +43,7 @@ from . import crt
 from .arch import i386 as _arch_i386
 from .arch import ppc64 as _arch_ppc64
 from .arch import riscv as _arch_riscv
+from ..match import MAX_ALIASES, MAX_OBJFILES
 
 col, row = shutil.get_terminal_size()
 
@@ -57,9 +58,9 @@ logging.basicConfig(level=logging.WARNING)
 
 # Needed for c++ because function names are too long in C++
 MAX_RULE_INDENTIFIER_LENGTH = 30
-# Needed for c++ because there are too many same opcode functions
-#MAX_ALIASES = 50 # TODO: C++ function names may cause too long string errors
-MAX_ALIASES = 70 # TODO: C++ function names may cause too long string errors
+# Needed for c++ because there are too many same opcode functions: MAX_ALIASES
+# / MAX_OBJFILES (stelftools.match) cap the two meta lists; the matcher reads
+# a list at its cap as unbounded.
 #VERSION = '0.1.1_2020_04_26'
 VERSION = '0.2.0_2021_07_29'
 # MINIMUM_PATTERN_LENGTH = 6 # TODO: parameter tuning
@@ -501,7 +502,7 @@ def create_rule(syms, hexstr_opcodes, options=[]):
         # are deterministic across runs; the prior list(set(...)) order
         # depended on insertion sequence and the [:5] slice picked
         # different names depending on archive iteration.
-        rule += '\t\tobjfiles = "%s"\n' % ', '.join(sorted(objnames)[:5])
+        rule += '\t\tobjfiles = "%s"\n' % ', '.join(sorted(objnames)[:MAX_OBJFILES])
     if 'exports' in options:
         for objname, syms in sorted(exports):
             rule += '\t\texports_%s = "%s"\n' % (objname, syms)

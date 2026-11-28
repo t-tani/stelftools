@@ -111,10 +111,11 @@ ideas that still live in the codebase:
 ## Heuristics added beyond the papers
 
 Neither paper covers stelftools' three heuristics that disambiguate
-multi-aliased rule hits:
+multi-aliased rule hits, nor the bound that runs before them:
 
 | Heuristic | Implementation |
 |---|---|
+| Overfull-group drop (a rule matching more call targets than it has aliases / objects names none; the MIPS PIC `gp`-prologue wrapper rule) | `stelftools/match/heuristics/unique_site.py::drop_overfull_groups` over `stelftools/match/yara.py::rule_sites` |
 | Link-order disambiguation | `stelftools/match/heuristics/linkorder.py` (driven by `dub_maker.py`) |
 | Dependency-based disambiguation | `stelftools/match/heuristics/depend.py` |
 | Consecutive-candidate filter (post-pass) | `stelftools/match/heuristics/consecutive.py` |

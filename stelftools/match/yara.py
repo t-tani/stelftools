@@ -29,6 +29,8 @@ import sys
 import yara_x
 
 from . import (
+    MAX_ALIASES,
+    MAX_OBJFILES,
     MAX_PATTERN_LENGTH,
     STELFTOOLS_PATH,
     _CRT_FINI_LIST,
@@ -83,6 +85,52 @@ def format_match_res(match_res, symtab_info, risc_v_flag):
                                     'category' : 'library function'
                                     }
     return functions
+
+
+def rule_members(meta):
+    """How many functions a rule can name, or ``None`` for no bound.
+
+    ``aliases`` lists the functions whose bytes the pattern stands for;
+    ``objfiles`` the archive members defining them. One name in several
+    objects (a ``static`` helper from a shared header) is one copy per
+    object, several names in one object are one copy per name, so the
+    larger list bounds the sites a static link can hold. The generator
+    truncates both lists, so a list at its cap bounds nothing.
+    """
+    names = meta['aliases'].split(', ')
+    objfiles = meta['objfiles'].split(', ') if meta.get('objfiles') else []
+    if len(names) >= MAX_ALIASES or len(objfiles) >= MAX_OBJFILES:
+        return None
+    return max(len(names), len(objfiles))
+
+
+def rule_sites(match_res, symtab_info, entries):
+    """``{frozenset(aliases): (members, sites)}`` for every matched rule:
+    :func:`rule_members` and the function entries (virtual addresses in
+    ``entries``, the direct call targets) whose bytes the pattern matched.
+    Rules sharing an alias set (one function built into two objects
+    differently) pool their members and sites, as the table's ``names``
+    cannot tell them apart."""
+    out = {}
+    for m in match_res:
+        meta = dict(m.metadata)
+        group = frozenset(meta['aliases'].split(', '))
+        members = rule_members(meta)
+        sites = set()
+        for pattern in m.patterns:
+            for match in pattern.matches:
+                for begin, end, vaddr in symtab_info:
+                    if begin <= match.offset < end or begin == end == 0:
+                        if match.offset + vaddr in entries:
+                            sites.add(match.offset + vaddr)
+                        break
+        prev_members, prev_sites = out.get(group, (0, set()))
+        if members is None or prev_members is None:
+            members = None
+        else:
+            members += prev_members
+        out[group] = (members, prev_sites | sites)
+    return out
 
 
 def yara_matching(rules, target):
