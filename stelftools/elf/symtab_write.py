@@ -28,6 +28,7 @@ SHT_SYMTAB = 2
 SHT_STRTAB = 3
 STB_GLOBAL = 1
 STT_FUNC = 2
+SHN_ABS = 0xfff1
 
 
 @dataclass
@@ -85,18 +86,21 @@ def _parse(data: bytes):
 
 
 def section_index_for_addr(data: bytes, addr: int) -> int:
-    """Return the section index whose address range covers `addr`, or 0.
+    """Return the section index whose address range covers `addr`, or
+    `SHN_ABS` when none does.
 
     A function symbol must name its containing section so the consumer
     treats it as defined code rather than an absolute label. An ELF
-    with no section header table has no such index, so every symbol
-    falls back to 0; IDA and Ghidra still read the names.
+    with no section header table has no such index; `SHN_UNDEF` (0)
+    would mark the symbol undefined, which readers (Ghidra, the
+    `object` crate) skip as an import placeholder, so the symbol is
+    written as an absolute one with its address as the value.
     """
     meta = _parse(data)
     for idx, sec in enumerate(meta["sections"]):
         if sec.addr and sec.addr <= addr < sec.addr + sec.size:
             return idx
-    return 0
+    return SHN_ABS
 
 
 def _align(value: int, alignment: int) -> int:

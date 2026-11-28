@@ -46,7 +46,7 @@ from pathlib import Path
 from . import identify as _identify
 from .. import match
 from ..match import experimental
-from ..elf.symtab_write import append_symtab, section_index_for_addr
+from ..elf.symtab_write import SHN_ABS, append_symtab, section_index_for_addr
 from ..match import skip_libc_func
 from ..match.coverage import first_libc_anchor, last_libc_anchor
 
@@ -295,11 +295,11 @@ def symbolize(binary_path, out_elf_path, cfg_path=None, jobs=None,
 
     data = binary_path.read_bytes()
     symbols = []
-    undefined_section = 0
+    absolute = 0
     for ea, info in match_info.items():
         shndx = section_index_for_addr(data, ea)
-        if shndx == 0:
-            undefined_section += 1
+        if shndx == SHN_ABS:
+            absolute += 1
         # An address output() kept but the raw table lacks cannot happen
         # today; fall back to the matcher's own join rather than drop it.
         name = resolved[ea]["symbol"] if ea in resolved else info["names"]
@@ -326,7 +326,7 @@ def symbolize(binary_path, out_elf_path, cfg_path=None, jobs=None,
         "match_count": len(match_info),
         "total_funcs": total_funcs,
         "symbols_added": len(symbols),
-        "symbols_undefined_section": undefined_section,
+        "symbols_absolute": absolute,
         "canonical_count": (counts.get("single", 0) + counts.get("alias", 0)
                             + counts.get("renamed", 0)),
         "renamed_count": counts.get("renamed", 0),
